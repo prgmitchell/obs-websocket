@@ -65,6 +65,8 @@ private:
 	RequestResult RemoveProfile(const Request &);
 	RequestResult GetProfileParameter(const Request &);
 	RequestResult SetProfileParameter(const Request &);
+	RequestResult GetProfileParameters(const Request &);
+	RequestResult SetProfileParameters(const Request &);
 	RequestResult GetVideoSettings(const Request &);
 	RequestResult SetVideoSettings(const Request &);
 	RequestResult GetStreamServiceSettings(const Request &);

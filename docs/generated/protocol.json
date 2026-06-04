@@ -1096,6 +1096,52 @@
       "responseFields": []
     },
     {
+      "description": "Gets multiple parameters from the current profile's configuration.\n\nEach item in `parameters` must contain `parameterCategory` and `parameterName`.",
+      "requestType": "GetProfileParameters",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "parameters",
+          "valueType": "Array<Object>",
+          "valueDescription": "Profile parameters to get",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": [
+        {
+          "valueName": "parameters",
+          "valueType": "Array<Object>",
+          "valueDescription": "Profile parameters and their values"
+        }
+      ]
+    },
+    {
+      "description": "Sets multiple parameters in the current profile's configuration.\n\nEach item in `parameters` must contain `parameterCategory` and `parameterName`.\nSet `parameterValue` to a string to write a value. Omit it or set it to `null` to delete a value.",
+      "requestType": "SetProfileParameters",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "parameters",
+          "valueType": "Array<Object>",
+          "valueDescription": "Profile parameters to set",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": []
+    },
+    {
       "description": "Gets the current video settings.\n\nNote: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`",
       "requestType": "GetVideoSettings",
       "complexity": 2,

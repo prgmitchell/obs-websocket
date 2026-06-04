@@ -46,6 +46,8 @@ const std::unordered_map<std::string, RequestMethodHandler> RequestHandler::_han
 	{"RemoveProfile", &RequestHandler::RemoveProfile},
 	{"GetProfileParameter", &RequestHandler::GetProfileParameter},
 	{"SetProfileParameter", &RequestHandler::SetProfileParameter},
+	{"GetProfileParameters", &RequestHandler::GetProfileParameters},
+	{"SetProfileParameters", &RequestHandler::SetProfileParameters},
 	{"GetVideoSettings", &RequestHandler::GetVideoSettings},
 	{"SetVideoSettings", &RequestHandler::SetVideoSettings},
 	{"GetStreamServiceSettings", &RequestHandler::GetStreamServiceSettings},

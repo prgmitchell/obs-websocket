@@ -24,6 +24,85 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #define GLOBAL_PERSISTENT_DATA_FILE_NAME "persistent_data.json"
 
+struct ProfileParameterMutation {
+	std::string category;
+	std::string name;
+	bool remove;
+	std::string value;
+};
+
+static bool ValidateProfileParameterIdentity(const json &parameter, size_t index, std::string &category, std::string &name,
+					     RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	if (!parameter.is_object()) {
+		statusCode = RequestStatus::InvalidRequestFieldType;
+		comment = std::string("The item at index `") + std::to_string(index) + "` in `parameters` must be an object.";
+		return false;
+	}
+
+	if (!parameter.contains("parameterCategory") || parameter["parameterCategory"].is_null()) {
+		statusCode = RequestStatus::MissingRequestField;
+		comment = std::string("The item at index `") + std::to_string(index) +
+			  "` in `parameters` is missing `parameterCategory`.";
+		return false;
+	}
+	if (!parameter["parameterCategory"].is_string()) {
+		statusCode = RequestStatus::InvalidRequestFieldType;
+		comment = std::string("The field `parameterCategory` in `parameters[") + std::to_string(index) +
+			  "]` must be a string.";
+		return false;
+	}
+	category = parameter["parameterCategory"];
+	if (category.empty()) {
+		statusCode = RequestStatus::RequestFieldEmpty;
+		comment = std::string("The field `parameterCategory` in `parameters[") + std::to_string(index) +
+			  "]` must not be empty.";
+		return false;
+	}
+
+	if (!parameter.contains("parameterName") || parameter["parameterName"].is_null()) {
+		statusCode = RequestStatus::MissingRequestField;
+		comment = std::string("The item at index `") + std::to_string(index) +
+			  "` in `parameters` is missing `parameterName`.";
+		return false;
+	}
+	if (!parameter["parameterName"].is_string()) {
+		statusCode = RequestStatus::InvalidRequestFieldType;
+		comment = std::string("The field `parameterName` in `parameters[") + std::to_string(index) +
+			  "]` must be a string.";
+		return false;
+	}
+	name = parameter["parameterName"];
+	if (name.empty()) {
+		statusCode = RequestStatus::RequestFieldEmpty;
+		comment = std::string("The field `parameterName` in `parameters[") + std::to_string(index) +
+			  "]` must not be empty.";
+		return false;
+	}
+
+	return true;
+}
+
+static json GetProfileParameterJson(config_t *profile, const std::string &category, const std::string &name)
+{
+	json parameter;
+	parameter["parameterCategory"] = category;
+	parameter["parameterName"] = name;
+
+	if (config_has_default_value(profile, category.c_str(), name.c_str())) {
+		parameter["parameterValue"] = config_get_string(profile, category.c_str(), name.c_str());
+		parameter["defaultParameterValue"] = config_get_default_string(profile, category.c_str(), name.c_str());
+	} else if (config_has_user_value(profile, category.c_str(), name.c_str())) {
+		parameter["parameterValue"] = config_get_string(profile, category.c_str(), name.c_str());
+		parameter["defaultParameterValue"] = nullptr;
+	} else {
+		parameter["parameterValue"] = nullptr;
+		parameter["defaultParameterValue"] = nullptr;
+	}
+
+	return parameter;
+}
+
 /**
  * Gets the value of a "slot" from the selected persistent data realm.
  *
@@ -412,6 +491,121 @@ RequestResult RequestHandler::SetProfileParameter(const Request &request)
 		config_set_string(profile, parameterCategory.c_str(), parameterName.c_str(), parameterValue.c_str());
 	} else {
 		return RequestResult::Error(RequestStatus::InvalidRequestFieldType, "The field `parameterValue` must be a string.");
+	}
+
+	config_save(profile);
+
+	return RequestResult::Success();
+}
+
+/**
+ * Gets multiple parameters from the current profile's configuration.
+ *
+ * Each item in `parameters` must contain `parameterCategory` and `parameterName`.
+ *
+ * @requestField parameters | Array<Object> | Profile parameters to get
+ *
+ * @responseField parameters | Array<Object> | Profile parameters and their values
+ *
+ * @requestType GetProfileParameters
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::GetProfileParameters(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!request.ValidateArray("parameters", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	config_t *profile = obs_frontend_get_profile_config();
+	if (!profile) {
+		blog(LOG_ERROR, "[RequestHandler::GetProfileParameters] Profile is invalid.");
+		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Profile is invalid.");
+	}
+
+	json parameters = json::array();
+	for (size_t i = 0; i < request.RequestData["parameters"].size(); i++) {
+		std::string parameterCategory;
+		std::string parameterName;
+		if (!ValidateProfileParameterIdentity(request.RequestData["parameters"][i], i, parameterCategory, parameterName,
+						      statusCode, comment))
+			return RequestResult::Error(statusCode, comment);
+
+		parameters.push_back(GetProfileParameterJson(profile, parameterCategory, parameterName));
+	}
+
+	json responseData;
+	responseData["parameters"] = parameters;
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Sets multiple parameters in the current profile's configuration.
+ *
+ * Each item in `parameters` must contain `parameterCategory` and `parameterName`.
+ * Set `parameterValue` to a string to write a value. Omit it or set it to `null` to delete a value.
+ *
+ * @requestField parameters | Array<Object> | Profile parameters to set
+ *
+ * @requestType SetProfileParameters
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::SetProfileParameters(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!request.ValidateArray("parameters", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	config_t *profile = obs_frontend_get_profile_config();
+	if (!profile) {
+		blog(LOG_ERROR, "[RequestHandler::SetProfileParameters] Profile is invalid.");
+		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Profile is invalid.");
+	}
+
+	std::vector<ProfileParameterMutation> mutations;
+	mutations.reserve(request.RequestData["parameters"].size());
+
+	for (size_t i = 0; i < request.RequestData["parameters"].size(); i++) {
+		const json &parameter = request.RequestData["parameters"][i];
+
+		ProfileParameterMutation mutation;
+		if (!ValidateProfileParameterIdentity(parameter, i, mutation.category, mutation.name, statusCode, comment))
+			return RequestResult::Error(statusCode, comment);
+
+		mutation.remove = !parameter.contains("parameterValue") || parameter["parameterValue"].is_null();
+		if (!mutation.remove) {
+			if (!parameter["parameterValue"].is_string()) {
+				statusCode = RequestStatus::InvalidRequestFieldType;
+				comment = std::string("The field `parameterValue` in `parameters[") + std::to_string(i) +
+					  "]` must be a string or null.";
+				return RequestResult::Error(statusCode, comment);
+			}
+
+			mutation.value = parameter["parameterValue"];
+		} else if (!config_has_user_value(profile, mutation.category.c_str(), mutation.name.c_str())) {
+			return RequestResult::Error(
+				RequestStatus::ResourceNotFound,
+				std::string("There are no existing instances of profile parameter `") + mutation.category + "." +
+					mutation.name + "`.");
+		}
+
+		mutations.push_back(mutation);
+	}
+
+	for (const auto &mutation : mutations) {
+		if (mutation.remove)
+			config_remove_value(profile, mutation.category.c_str(), mutation.name.c_str());
+		else
+			config_set_string(profile, mutation.category.c_str(), mutation.name.c_str(), mutation.value.c_str());
 	}
 
 	config_save(profile);

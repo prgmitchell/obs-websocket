@@ -2684,6 +2684,8 @@ communication is desired.
   - [RemoveProfile](#removeprofile)
   - [GetProfileParameter](#getprofileparameter)
   - [SetProfileParameter](#setprofileparameter)
+  - [GetProfileParameters](#getprofileparameters)
+  - [SetProfileParameters](#setprofileparameters)
   - [GetVideoSettings](#getvideosettings)
   - [SetVideoSettings](#setvideosettings)
   - [GetStreamServiceSettings](#getstreamservicesettings)
@@ -3195,6 +3197,49 @@ Sets the value of a parameter in the current profile's configuration.
 | parameterCategory | String | Category of the parameter to set | None | N/A |
 | parameterName | String | Name of the parameter to set | None | N/A |
 | parameterValue | String | Value of the parameter to set. Use `null` to delete | None | N/A |
+
+---
+
+### GetProfileParameters
+
+Gets multiple parameters from the current profile's configuration.
+
+Each item in `parameters` must contain `parameterCategory` and `parameterName`.
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| parameters | Array&lt;Object&gt; | Profile parameters to get | None | N/A |
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| parameters | Array&lt;Object&gt; | Profile parameters and their values |
+
+---
+
+### SetProfileParameters
+
+Sets multiple parameters in the current profile's configuration.
+
+Each item in `parameters` must contain `parameterCategory` and `parameterName`.
+Set `parameterValue` to a string to write a value. Omit it or set it to `null` to delete a value.
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| parameters | Array&lt;Object&gt; | Profile parameters to set | None | N/A |
 
 ---
 
