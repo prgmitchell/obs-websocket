@@ -80,6 +80,8 @@ const std::unordered_map<std::string, RequestMethodHandler> RequestHandler::_han
 	{"GetInputList", &RequestHandler::GetInputList},
 	{"GetInputKindList", &RequestHandler::GetInputKindList},
 	{"GetSpecialInputs", &RequestHandler::GetSpecialInputs},
+	{"GetSpecialInputList", &RequestHandler::GetSpecialInputList},
+	{"SetSpecialInput", &RequestHandler::SetSpecialInput},
 	{"CreateInput", &RequestHandler::CreateInput},
 	{"RemoveInput", &RequestHandler::RemoveInput},
 	{"SetInputName", &RequestHandler::SetInputName},

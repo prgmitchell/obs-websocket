@@ -2712,6 +2712,8 @@ communication is desired.
   - [GetInputList](#getinputlist)
   - [GetInputKindList](#getinputkindlist)
   - [GetSpecialInputs](#getspecialinputs)
+  - [GetSpecialInputList](#getspecialinputlist)
+  - [SetSpecialInput](#setspecialinput)
   - [CreateInput](#createinput)
   - [RemoveInput](#removeinput)
   - [SetInputName](#setinputname)
@@ -3711,6 +3713,52 @@ Gets the names of all special inputs.
 | mic2 | String | Name of the Mic/Auxiliary Audio 2 input |
 | mic3 | String | Name of the Mic/Auxiliary Audio 3 input |
 | mic4 | String | Name of the Mic/Auxiliary Audio 4 input |
+
+---
+
+### GetSpecialInputList
+
+Gets a detailed array of all special input slots.
+
+- Complexity Rating: `3/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| specialInputs | Array&lt;Object&gt; | Array of special input slots |
+
+---
+
+### SetSpecialInput
+
+Sets or clears a special input slot.
+
+Slot names:
+
+- `desktop1`
+- `desktop2`
+- `mic1`
+- `mic2`
+- `mic3`
+- `mic4`
+
+Omit `inputKind` or set it to `null` to clear the slot.
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| inputSlot | String | Special input slot to update | None | N/A |
+| ?inputKind | String | Input kind to create or update | None | Clears the slot |
+| ?inputName | String | Input name to create or rename | None | Uses the slot display name |
+| ?inputSettings | Object | Input settings to apply | None | Uses default settings |
 
 ---
 

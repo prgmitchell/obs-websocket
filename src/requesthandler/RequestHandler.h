@@ -99,6 +99,8 @@ private:
 	RequestResult GetInputList(const Request &);
 	RequestResult GetInputKindList(const Request &);
 	RequestResult GetSpecialInputs(const Request &);
+	RequestResult GetSpecialInputList(const Request &);
+	RequestResult SetSpecialInput(const Request &);
 	RequestResult CreateInput(const Request &);
 	RequestResult RemoveInput(const Request &);
 	RequestResult SetInputName(const Request &);

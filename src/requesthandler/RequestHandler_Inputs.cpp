@@ -17,7 +17,81 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <array>
+#include <cstring>
+
 #include "RequestHandler.h"
+
+struct SpecialInputSlot {
+	const char *name;
+	const char *displayName;
+	uint32_t channel;
+};
+
+static constexpr std::array<SpecialInputSlot, 6> specialInputSlots{{
+	{"desktop1", "Desktop Audio", 1},
+	{"desktop2", "Desktop Audio 2", 2},
+	{"mic1", "Mic/Auxiliary Audio", 3},
+	{"mic2", "Mic/Auxiliary Audio 2", 4},
+	{"mic3", "Mic/Auxiliary Audio 3", 5},
+	{"mic4", "Mic/Auxiliary Audio 4", 6},
+}};
+
+static json StringOrNull(const char *value)
+{
+	return value ? json(value) : json(nullptr);
+}
+
+static const SpecialInputSlot *GetSpecialInputSlotByName(const std::string &slotName)
+{
+	for (const auto &slot : specialInputSlots) {
+		if (slotName == slot.name)
+			return &slot;
+	}
+
+	return nullptr;
+}
+
+static std::string GetAvailableSourceName(const std::string &baseName)
+{
+	OBSSourceAutoRelease existingSource = obs_get_source_by_name(baseName.c_str());
+	if (!existingSource)
+		return baseName;
+
+	for (int i = 2;; i++) {
+		std::string sourceName = baseName + " (" + std::to_string(i) + ")";
+		existingSource = obs_get_source_by_name(sourceName.c_str());
+		if (!existingSource)
+			return sourceName;
+	}
+}
+
+static json GetSpecialInputSlotJson(const SpecialInputSlot &slot)
+{
+	json slotData;
+	slotData["inputSlot"] = slot.name;
+	slotData["inputChannel"] = slot.channel;
+
+	OBSSourceAutoRelease input = obs_get_output_source(slot.channel);
+	if (!input) {
+		slotData["inputName"] = nullptr;
+		slotData["inputUuid"] = nullptr;
+		slotData["inputKind"] = nullptr;
+		slotData["unversionedInputKind"] = nullptr;
+		slotData["inputSettings"] = nullptr;
+		return slotData;
+	}
+
+	slotData["inputName"] = StringOrNull(obs_source_get_name(input));
+	slotData["inputUuid"] = StringOrNull(obs_source_get_uuid(input));
+	slotData["inputKind"] = StringOrNull(obs_source_get_id(input));
+	slotData["unversionedInputKind"] = StringOrNull(obs_source_get_unversioned_id(input));
+
+	OBSDataAutoRelease inputSettings = obs_source_get_settings(input);
+	slotData["inputSettings"] = Utils::Json::ObsDataToJson(inputSettings);
+
+	return slotData;
+}
 
 /**
  * Gets an array of all inputs in OBS.
@@ -118,6 +192,140 @@ RequestResult RequestHandler::GetSpecialInputs(const Request &)
 	}
 
 	return RequestResult::Success(responseData);
+}
+
+/**
+ * Gets a detailed array of all special input slots.
+ *
+ * @responseField specialInputs | Array<Object> | Array of special input slots
+ *
+ * @requestType GetSpecialInputList
+ * @complexity 3
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @api requests
+ * @category inputs
+ */
+RequestResult RequestHandler::GetSpecialInputList(const Request &)
+{
+	json specialInputs = json::array();
+	for (const auto &slot : specialInputSlots)
+		specialInputs.push_back(GetSpecialInputSlotJson(slot));
+
+	json responseData;
+	responseData["specialInputs"] = specialInputs;
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Sets or clears a special input slot.
+ *
+ * Slot names:
+ *
+ * - `desktop1`
+ * - `desktop2`
+ * - `mic1`
+ * - `mic2`
+ * - `mic3`
+ * - `mic4`
+ *
+ * Omit `inputKind` or set it to `null` to clear the slot.
+ *
+ * @requestField inputSlot      | String | Special input slot to update
+ * @requestField ?inputKind     | String | Input kind to create or update | Clears the slot
+ * @requestField ?inputName     | String | Input name to create or rename | Uses the slot display name
+ * @requestField ?inputSettings | Object | Input settings to apply        | Uses default settings
+ *
+ * @requestType SetSpecialInput
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @api requests
+ * @category inputs
+ */
+RequestResult RequestHandler::SetSpecialInput(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!request.ValidateString("inputSlot", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	std::string inputSlot = request.RequestData["inputSlot"];
+	const SpecialInputSlot *slot = GetSpecialInputSlotByName(inputSlot);
+	if (!slot)
+		return RequestResult::Error(RequestStatus::ResourceNotFound, "No special input slot was found by that name.");
+
+	if (!request.Contains("inputKind")) {
+		obs_set_output_source(slot->channel, nullptr);
+		return RequestResult::Success();
+	}
+
+	if (!request.ValidateOptionalString("inputKind", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	std::string inputKind = request.RequestData["inputKind"];
+	auto kinds = Utils::Obs::ArrayHelper::GetInputKindList();
+	if (std::find(kinds.begin(), kinds.end(), inputKind) == kinds.end())
+		return RequestResult::Error(RequestStatus::InvalidInputKind, "The specified input kind is invalid.");
+
+	std::string inputName = slot->displayName;
+	if (request.Contains("inputName")) {
+		if (!request.ValidateOptionalString("inputName", statusCode, comment))
+			return RequestResult::Error(statusCode, comment);
+
+		inputName = request.RequestData["inputName"];
+	}
+
+	OBSDataAutoRelease inputSettings = obs_data_create();
+	if (request.Contains("inputSettings")) {
+		if (!request.ValidateOptionalObject("inputSettings", statusCode, comment, true))
+			return RequestResult::Error(statusCode, comment);
+
+		inputSettings = Utils::Json::JsonToObsData(request.RequestData["inputSettings"]);
+		if (!inputSettings)
+			return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+						    "An internal data conversion operation failed. Please report this!");
+	}
+
+	OBSSourceAutoRelease input = obs_get_output_source(slot->channel);
+	if (input) {
+		std::string currentKind = obs_source_get_id(input);
+		if (currentKind == inputKind) {
+			if (request.Contains("inputSettings"))
+				obs_source_update(input, inputSettings);
+
+			if (request.Contains("inputName")) {
+				OBSSourceAutoRelease existingSource = obs_get_source_by_name(inputName.c_str());
+				if (existingSource && strcmp(obs_source_get_uuid(existingSource), obs_source_get_uuid(input)) != 0)
+					return RequestResult::Error(RequestStatus::ResourceAlreadyExists,
+								    "A source already exists by that input name.");
+
+				obs_source_set_name(input, inputName.c_str());
+			}
+
+			return RequestResult::Success();
+		}
+
+		obs_set_output_source(slot->channel, nullptr);
+	}
+
+	if (!request.Contains("inputName"))
+		inputName = GetAvailableSourceName(inputName);
+	else {
+		OBSSourceAutoRelease existingSource = obs_get_source_by_name(inputName.c_str());
+		if (existingSource)
+			return RequestResult::Error(RequestStatus::ResourceAlreadyExists,
+						    "A source already exists by that input name.");
+	}
+
+	input = obs_source_create(inputKind.c_str(), inputName.c_str(), inputSettings, nullptr);
+	if (!input)
+		return RequestResult::Error(RequestStatus::ResourceCreationFailed,
+					    "Failed to create the requested special input.");
+
+	obs_set_output_source(slot->channel, input);
+
+	return RequestResult::Success();
 }
 
 /**

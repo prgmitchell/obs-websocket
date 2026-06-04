@@ -2168,6 +2168,67 @@
       ]
     },
     {
+      "description": "Gets a detailed array of all special input slots.",
+      "requestType": "GetSpecialInputList",
+      "complexity": 3,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "inputs",
+      "requestFields": [],
+      "responseFields": [
+        {
+          "valueName": "specialInputs",
+          "valueType": "Array<Object>",
+          "valueDescription": "Array of special input slots"
+        }
+      ]
+    },
+    {
+      "description": "Sets or clears a special input slot.\n\nSlot names:\n\n- `desktop1`\n- `desktop2`\n- `mic1`\n- `mic2`\n- `mic3`\n- `mic4`\n\nOmit `inputKind` or set it to `null` to clear the slot.",
+      "requestType": "SetSpecialInput",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "inputs",
+      "requestFields": [
+        {
+          "valueName": "inputSlot",
+          "valueType": "String",
+          "valueDescription": "Special input slot to update",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        },
+        {
+          "valueName": "inputKind",
+          "valueType": "String",
+          "valueDescription": "Input kind to create or update",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Clears the slot"
+        },
+        {
+          "valueName": "inputName",
+          "valueType": "String",
+          "valueDescription": "Input name to create or rename",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Uses the slot display name"
+        },
+        {
+          "valueName": "inputSettings",
+          "valueType": "Object",
+          "valueDescription": "Input settings to apply",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Uses default settings"
+        }
+      ],
+      "responseFields": []
+    },
+    {
       "description": "Creates a new input, adding it as a scene item to the specified scene.",
       "requestType": "CreateInput",
       "complexity": 3,
