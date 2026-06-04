@@ -776,6 +776,73 @@ RequestResult RequestHandler::SetInputAudioMonitorType(const Request &request)
 }
 
 /**
+ * Gets whether an input is forced to mono.
+ *
+ * @requestField ?inputName | String | Name of the input
+ * @requestField ?inputUuid | String | UUID of the input
+ *
+ * @responseField inputAudioForceMono | Boolean | Whether the input is forced to mono
+ *
+ * @requestType GetInputAudioForceMono
+ * @complexity 2
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @api requests
+ * @category inputs
+ */
+RequestResult RequestHandler::GetInputAudioForceMono(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
+
+	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
+		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
+
+	json responseData;
+	responseData["inputAudioForceMono"] = !!(obs_source_get_flags(input) & OBS_SOURCE_FLAG_FORCE_MONO);
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Sets whether an input is forced to mono.
+ *
+ * @requestField ?inputName          | String  | Name of the input
+ * @requestField ?inputUuid          | String  | UUID of the input
+ * @requestField inputAudioForceMono | Boolean | Whether to force the input to mono
+ *
+ * @requestType SetInputAudioForceMono
+ * @complexity 2
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @api requests
+ * @category inputs
+ */
+RequestResult RequestHandler::SetInputAudioForceMono(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	if (!input || !request.ValidateBoolean("inputAudioForceMono", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
+		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
+
+	uint32_t flags = obs_source_get_flags(input);
+	if (request.RequestData["inputAudioForceMono"])
+		flags |= OBS_SOURCE_FLAG_FORCE_MONO;
+	else
+		flags &= ~OBS_SOURCE_FLAG_FORCE_MONO;
+
+	obs_source_set_flags(input, flags);
+
+	return RequestResult::Success();
+}
+
+/**
  * Gets the enable state of all audio tracks of an input.
  *
  * @requestField ?inputName | String | Name of the input

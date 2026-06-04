@@ -97,6 +97,8 @@ const std::unordered_map<std::string, RequestMethodHandler> RequestHandler::_han
 	{"SetInputAudioSyncOffset", &RequestHandler::SetInputAudioSyncOffset},
 	{"GetInputAudioMonitorType", &RequestHandler::GetInputAudioMonitorType},
 	{"SetInputAudioMonitorType", &RequestHandler::SetInputAudioMonitorType},
+	{"GetInputAudioForceMono", &RequestHandler::GetInputAudioForceMono},
+	{"SetInputAudioForceMono", &RequestHandler::SetInputAudioForceMono},
 	{"GetInputAudioTracks", &RequestHandler::GetInputAudioTracks},
 	{"SetInputAudioTracks", &RequestHandler::SetInputAudioTracks},
 	{"GetInputDeinterlaceMode", &RequestHandler::GetInputDeinterlaceMode},

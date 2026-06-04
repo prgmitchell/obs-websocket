@@ -432,6 +432,44 @@ void EventHandler::HandleInputAudioMonitorTypeChanged(void *param, calldata_t *d
 }
 
 /**
+ * The force mono state of an input has changed.
+ *
+ * @dataField inputName           | String  | Name of the input
+ * @dataField inputUuid           | String  | UUID of the input
+ * @dataField inputAudioForceMono | Boolean | Whether the input is forced to mono
+ *
+ * @eventType InputAudioForceMonoChanged
+ * @eventSubscription Inputs
+ * @complexity 3
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @api events
+ * @category inputs
+ */
+void EventHandler::HandleInputAudioForceMonoChanged(void *param, calldata_t *data)
+{
+	auto eventHandler = static_cast<EventHandler *>(param);
+
+	obs_source_t *source = GetCalldataPointer<obs_source_t>(data, "source");
+	if (!source)
+		return;
+
+	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT)
+		return;
+
+	if (!(obs_source_get_output_flags(source) & OBS_SOURCE_AUDIO))
+		return;
+
+	uint32_t flags = (uint32_t)calldata_int(data, "flags");
+
+	json eventData;
+	eventData["inputName"] = obs_source_get_name(source);
+	eventData["inputUuid"] = obs_source_get_uuid(source);
+	eventData["inputAudioForceMono"] = !!(flags & OBS_SOURCE_FLAG_FORCE_MONO);
+	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputAudioForceMonoChanged", eventData);
+}
+
+/**
  * A high-volume event providing volume levels of all active inputs every 50 milliseconds.
  *
  * @dataField inputs | Array<Object> | Array of active inputs with their associated volume levels

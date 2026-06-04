@@ -1543,6 +1543,7 @@ The output has been resumed (unpaused).
   - [InputAudioSyncOffsetChanged](#inputaudiosyncoffsetchanged)
   - [InputAudioTracksChanged](#inputaudiotrackschanged)
   - [InputAudioMonitorTypeChanged](#inputaudiomonitortypechanged)
+  - [InputAudioForceMonoChanged](#inputaudioforcemonochanged)
   - [InputVolumeMeters](#inputvolumemeters)
 - [Transitions Events](#transitions-events)
   - [CurrentSceneTransitionChanged](#currentscenetransitionchanged)
@@ -2117,6 +2118,24 @@ Available types are:
 | inputName | String | Name of the input |
 | inputUuid | String | UUID of the input |
 | monitorType | String | New monitor type of the input |
+
+---
+
+### InputAudioForceMonoChanged
+
+The force mono state of an input has changed.
+
+- Complexity Rating: `3/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Data Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| inputName | String | Name of the input |
+| inputUuid | String | UUID of the input |
+| inputAudioForceMono | Boolean | Whether the input is forced to mono |
 
 ---
 
@@ -2729,6 +2748,8 @@ communication is desired.
   - [SetInputAudioSyncOffset](#setinputaudiosyncoffset)
   - [GetInputAudioMonitorType](#getinputaudiomonitortype)
   - [SetInputAudioMonitorType](#setinputaudiomonitortype)
+  - [GetInputAudioForceMono](#getinputaudioforcemono)
+  - [SetInputAudioForceMono](#setinputaudioforcemono)
   - [GetInputAudioTracks](#getinputaudiotracks)
   - [SetInputAudioTracks](#setinputaudiotracks)
   - [GetInputDeinterlaceMode](#getinputdeinterlacemode)
@@ -4082,6 +4103,47 @@ Sets the audio monitor type of an input.
 | ?inputName | String | Name of the input to set the audio monitor type of | None | Unknown |
 | ?inputUuid | String | UUID of the input to set the audio monitor type of | None | Unknown |
 | monitorType | String | Audio monitor type | None | N/A |
+
+---
+
+### GetInputAudioForceMono
+
+Gets whether an input is forced to mono.
+
+- Complexity Rating: `2/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| ?inputName | String | Name of the input | None | Unknown |
+| ?inputUuid | String | UUID of the input | None | Unknown |
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| inputAudioForceMono | Boolean | Whether the input is forced to mono |
+
+---
+
+### SetInputAudioForceMono
+
+Sets whether an input is forced to mono.
+
+- Complexity Rating: `2/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| ?inputName | String | Name of the input | None | Unknown |
+| ?inputUuid | String | UUID of the input | None | Unknown |
+| inputAudioForceMono | Boolean | Whether to force the input to mono | None | N/A |
 
 ---
 

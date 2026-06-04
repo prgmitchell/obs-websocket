@@ -2817,6 +2817,76 @@
       "responseFields": []
     },
     {
+      "description": "Gets whether an input is forced to mono.",
+      "requestType": "GetInputAudioForceMono",
+      "complexity": 2,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "inputs",
+      "requestFields": [
+        {
+          "valueName": "inputName",
+          "valueType": "String",
+          "valueDescription": "Name of the input",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Unknown"
+        },
+        {
+          "valueName": "inputUuid",
+          "valueType": "String",
+          "valueDescription": "UUID of the input",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Unknown"
+        }
+      ],
+      "responseFields": [
+        {
+          "valueName": "inputAudioForceMono",
+          "valueType": "Boolean",
+          "valueDescription": "Whether the input is forced to mono"
+        }
+      ]
+    },
+    {
+      "description": "Sets whether an input is forced to mono.",
+      "requestType": "SetInputAudioForceMono",
+      "complexity": 2,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "inputs",
+      "requestFields": [
+        {
+          "valueName": "inputName",
+          "valueType": "String",
+          "valueDescription": "Name of the input",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Unknown"
+        },
+        {
+          "valueName": "inputUuid",
+          "valueType": "String",
+          "valueDescription": "UUID of the input",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "Unknown"
+        },
+        {
+          "valueName": "inputAudioForceMono",
+          "valueType": "Boolean",
+          "valueDescription": "Whether to force the input to mono",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": []
+    },
+    {
       "description": "Gets the enable state of all audio tracks of an input.",
       "requestType": "GetInputAudioTracks",
       "complexity": 2,
@@ -6467,6 +6537,33 @@
           "valueName": "monitorType",
           "valueType": "String",
           "valueDescription": "New monitor type of the input"
+        }
+      ]
+    },
+    {
+      "description": "The force mono state of an input has changed.",
+      "eventType": "InputAudioForceMonoChanged",
+      "eventSubscription": "Inputs",
+      "complexity": 3,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "inputs",
+      "dataFields": [
+        {
+          "valueName": "inputName",
+          "valueType": "String",
+          "valueDescription": "Name of the input"
+        },
+        {
+          "valueName": "inputUuid",
+          "valueType": "String",
+          "valueDescription": "UUID of the input"
+        },
+        {
+          "valueName": "inputAudioForceMono",
+          "valueType": "Boolean",
+          "valueDescription": "Whether the input is forced to mono"
         }
       ]
     },

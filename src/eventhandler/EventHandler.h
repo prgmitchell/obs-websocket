@@ -138,6 +138,8 @@ private:
 						  calldata_t *data); // Direct callback
 	static void HandleInputAudioMonitorTypeChanged(void *param,
 						       calldata_t *data); // Direct callback
+	static void HandleInputAudioForceMonoChanged(void *param,
+						     calldata_t *data); // Direct callback
 	void HandleInputVolumeMeters(std::vector<json> &inputs);          // AudioMeter::Handler callback
 
 	// Transitions
