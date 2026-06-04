@@ -2684,6 +2684,10 @@ communication is desired.
   - [RemoveProfile](#removeprofile)
   - [GetProfileParameter](#getprofileparameter)
   - [SetProfileParameter](#setprofileparameter)
+  - [GetEncoderKindList](#getencoderkindlist)
+  - [GetEncoderProperties](#getencoderproperties)
+  - [GetProfileOutputEncoderSettings](#getprofileoutputencodersettings)
+  - [SetProfileOutputEncoderSettings](#setprofileoutputencodersettings)
   - [GetVideoSettings](#getvideosettings)
   - [SetVideoSettings](#setvideosettings)
   - [GetStreamServiceSettings](#getstreamservicesettings)
@@ -3195,6 +3199,115 @@ Sets the value of a parameter in the current profile's configuration.
 | parameterCategory | String | Category of the parameter to set | None | N/A |
 | parameterName | String | Name of the parameter to set | None | N/A |
 | parameterValue | String | Value of the parameter to set. Use `null` to delete | None | N/A |
+
+---
+
+### GetEncoderKindList
+
+Gets an array of all encoder kinds in OBS.
+
+Encoder Types:
+
+- `OBS_ENCODER_AUDIO`
+- `OBS_ENCODER_VIDEO`
+
+- Complexity Rating: `3/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| ?encoderType | String | Restrict the array to encoders of the specified type | None | All encoder types included |
+| ?includeDeprecated | Boolean | Whether to include deprecated encoders | None | false |
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| encoderKinds | Array&lt;Object&gt; | Array of encoders |
+
+---
+
+### GetEncoderProperties
+
+Gets the defaults and property metadata for an encoder kind.
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| encoderKind | String | Encoder kind to inspect | None | N/A |
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| encoderKind | String | Encoder kind |
+| encoderDisplayName | String | Display name of the encoder |
+| encoderType | String | Encoder type |
+| encoderCodec | String | Encoder codec |
+| encoderCaps | Object | Encoder capability flags |
+| encoderDefaultSettings | Object | Default settings for the encoder |
+| encoderProperties | Array&lt;Object&gt; | Encoder property metadata |
+
+---
+
+### GetProfileOutputEncoderSettings
+
+Gets the current profile settings for a stream or recording encoder.
+
+Output types:
+
+- `stream` - Reads `streamEncoder.json`
+- `record` - Reads `recordEncoder.json`
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| outputType | String | Output type to inspect | None | N/A |
+
+**Response Fields:**
+
+| Name | Type  | Description |
+| ---- | :---: | ----------- |
+| outputType | String | Output type |
+| encoderSettings | Object | Saved profile encoder settings |
+| encoderFileName | String | Profile file name used for the settings |
+
+---
+
+### SetProfileOutputEncoderSettings
+
+Sets the current profile settings for a stream or recording encoder.
+
+Output types:
+
+- `stream` - Writes `streamEncoder.json`
+- `record` - Writes `recordEncoder.json`
+
+Note: This request is blocked while any stream, recording, or replay buffer output is active.
+
+- Complexity Rating: `4/5`
+- Latest Supported RPC Version: `1`
+- Added in v5.8.0
+
+**Request Fields:**
+
+| Name | Type  | Description | Value Restrictions | ?Default Behavior |
+| ---- | :---: | ----------- | :----------------: | ----------------- |
+| outputType | String | Output type to update | None | N/A |
+| encoderSettings | Object | Saved profile encoder settings | None | N/A |
 
 ---
 

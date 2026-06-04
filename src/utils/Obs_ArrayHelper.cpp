@@ -274,7 +274,10 @@ std::vector<json> Utils::Obs::ArrayHelper::GetListPropertyItems(obs_property_t *
 		} else if (itemFormat == OBS_COMBO_FORMAT_FLOAT) {
 			itemData["itemValue"] = obs_property_list_item_float(property, i);
 		} else if (itemFormat == OBS_COMBO_FORMAT_STRING) {
-			itemData["itemValue"] = obs_property_list_item_string(property, i);
+			const char *itemValue = obs_property_list_item_string(property, i);
+			itemData["itemValue"] = itemValue ? json(itemValue) : json(nullptr);
+		} else if (itemFormat == OBS_COMBO_FORMAT_BOOL) {
+			itemData["itemValue"] = obs_property_list_item_bool(property, i);
 		} else {
 			itemData["itemValue"] = nullptr;
 		}

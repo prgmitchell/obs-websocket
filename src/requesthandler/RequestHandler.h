@@ -65,6 +65,10 @@ private:
 	RequestResult RemoveProfile(const Request &);
 	RequestResult GetProfileParameter(const Request &);
 	RequestResult SetProfileParameter(const Request &);
+	RequestResult GetEncoderKindList(const Request &);
+	RequestResult GetEncoderProperties(const Request &);
+	RequestResult GetProfileOutputEncoderSettings(const Request &);
+	RequestResult SetProfileOutputEncoderSettings(const Request &);
 	RequestResult GetVideoSettings(const Request &);
 	RequestResult SetVideoSettings(const Request &);
 	RequestResult GetStreamServiceSettings(const Request &);

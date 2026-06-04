@@ -1096,6 +1096,160 @@
       "responseFields": []
     },
     {
+      "description": "Gets an array of all encoder kinds in OBS.\n\nEncoder Types:\n\n- `OBS_ENCODER_AUDIO`\n- `OBS_ENCODER_VIDEO`",
+      "requestType": "GetEncoderKindList",
+      "complexity": 3,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "encoderType",
+          "valueType": "String",
+          "valueDescription": "Restrict the array to encoders of the specified type",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "All encoder types included"
+        },
+        {
+          "valueName": "includeDeprecated",
+          "valueType": "Boolean",
+          "valueDescription": "Whether to include deprecated encoders",
+          "valueRestrictions": null,
+          "valueOptional": true,
+          "valueOptionalBehavior": "false"
+        }
+      ],
+      "responseFields": [
+        {
+          "valueName": "encoderKinds",
+          "valueType": "Array<Object>",
+          "valueDescription": "Array of encoders"
+        }
+      ]
+    },
+    {
+      "description": "Gets the defaults and property metadata for an encoder kind.",
+      "requestType": "GetEncoderProperties",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "encoderKind",
+          "valueType": "String",
+          "valueDescription": "Encoder kind to inspect",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": [
+        {
+          "valueName": "encoderKind",
+          "valueType": "String",
+          "valueDescription": "Encoder kind"
+        },
+        {
+          "valueName": "encoderDisplayName",
+          "valueType": "String",
+          "valueDescription": "Display name of the encoder"
+        },
+        {
+          "valueName": "encoderType",
+          "valueType": "String",
+          "valueDescription": "Encoder type"
+        },
+        {
+          "valueName": "encoderCodec",
+          "valueType": "String",
+          "valueDescription": "Encoder codec"
+        },
+        {
+          "valueName": "encoderCaps",
+          "valueType": "Object",
+          "valueDescription": "Encoder capability flags"
+        },
+        {
+          "valueName": "encoderDefaultSettings",
+          "valueType": "Object",
+          "valueDescription": "Default settings for the encoder"
+        },
+        {
+          "valueName": "encoderProperties",
+          "valueType": "Array<Object>",
+          "valueDescription": "Encoder property metadata"
+        }
+      ]
+    },
+    {
+      "description": "Gets the current profile settings for a stream or recording encoder.\n\nOutput types:\n\n- `stream` - Reads `streamEncoder.json`\n- `record` - Reads `recordEncoder.json`",
+      "requestType": "GetProfileOutputEncoderSettings",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "outputType",
+          "valueType": "String",
+          "valueDescription": "Output type to inspect",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": [
+        {
+          "valueName": "outputType",
+          "valueType": "String",
+          "valueDescription": "Output type"
+        },
+        {
+          "valueName": "encoderSettings",
+          "valueType": "Object",
+          "valueDescription": "Saved profile encoder settings"
+        },
+        {
+          "valueName": "encoderFileName",
+          "valueType": "String",
+          "valueDescription": "Profile file name used for the settings"
+        }
+      ]
+    },
+    {
+      "description": "Sets the current profile settings for a stream or recording encoder.\n\nOutput types:\n\n- `stream` - Writes `streamEncoder.json`\n- `record` - Writes `recordEncoder.json`\n\nNote: This request is blocked while any stream, recording, or replay buffer output is active.",
+      "requestType": "SetProfileOutputEncoderSettings",
+      "complexity": 4,
+      "rpcVersion": "1",
+      "deprecated": false,
+      "initialVersion": "5.8.0",
+      "category": "config",
+      "requestFields": [
+        {
+          "valueName": "outputType",
+          "valueType": "String",
+          "valueDescription": "Output type to update",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        },
+        {
+          "valueName": "encoderSettings",
+          "valueType": "Object",
+          "valueDescription": "Saved profile encoder settings",
+          "valueRestrictions": null,
+          "valueOptional": false,
+          "valueOptionalBehavior": null
+        }
+      ],
+      "responseFields": []
+    },
+    {
       "description": "Gets the current video settings.\n\nNote: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`",
       "requestType": "GetVideoSettings",
       "complexity": 2,

@@ -20,9 +20,350 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QMainWindow>
 #include <util/config-file.h>
 
+#include <filesystem>
+
 #include "RequestHandler.h"
 
 #define GLOBAL_PERSISTENT_DATA_FILE_NAME "persistent_data.json"
+
+static json StringOrNull(const char *value)
+{
+	return value ? json(value) : json(nullptr);
+}
+
+static const char *GetEncoderTypeString(enum obs_encoder_type type)
+{
+	switch (type) {
+	case OBS_ENCODER_AUDIO:
+		return "OBS_ENCODER_AUDIO";
+	case OBS_ENCODER_VIDEO:
+		return "OBS_ENCODER_VIDEO";
+	default:
+		return "OBS_ENCODER_UNKNOWN";
+	}
+}
+
+static bool GetEncoderTypeFromString(const std::string &type, enum obs_encoder_type &ret)
+{
+	if (type == "OBS_ENCODER_AUDIO") {
+		ret = OBS_ENCODER_AUDIO;
+		return true;
+	}
+	if (type == "OBS_ENCODER_VIDEO") {
+		ret = OBS_ENCODER_VIDEO;
+		return true;
+	}
+
+	return false;
+}
+
+static const char *GetPropertyTypeString(enum obs_property_type type)
+{
+	switch (type) {
+	case OBS_PROPERTY_BOOL:
+		return "OBS_PROPERTY_BOOL";
+	case OBS_PROPERTY_INT:
+		return "OBS_PROPERTY_INT";
+	case OBS_PROPERTY_FLOAT:
+		return "OBS_PROPERTY_FLOAT";
+	case OBS_PROPERTY_TEXT:
+		return "OBS_PROPERTY_TEXT";
+	case OBS_PROPERTY_PATH:
+		return "OBS_PROPERTY_PATH";
+	case OBS_PROPERTY_LIST:
+		return "OBS_PROPERTY_LIST";
+	case OBS_PROPERTY_COLOR:
+		return "OBS_PROPERTY_COLOR";
+	case OBS_PROPERTY_BUTTON:
+		return "OBS_PROPERTY_BUTTON";
+	case OBS_PROPERTY_FONT:
+		return "OBS_PROPERTY_FONT";
+	case OBS_PROPERTY_EDITABLE_LIST:
+		return "OBS_PROPERTY_EDITABLE_LIST";
+	case OBS_PROPERTY_FRAME_RATE:
+		return "OBS_PROPERTY_FRAME_RATE";
+	case OBS_PROPERTY_GROUP:
+		return "OBS_PROPERTY_GROUP";
+	case OBS_PROPERTY_COLOR_ALPHA:
+		return "OBS_PROPERTY_COLOR_ALPHA";
+	default:
+		return "OBS_PROPERTY_INVALID";
+	}
+}
+
+static const char *GetNumberTypeString(enum obs_number_type type)
+{
+	switch (type) {
+	case OBS_NUMBER_SCROLLER:
+		return "OBS_NUMBER_SCROLLER";
+	case OBS_NUMBER_SLIDER:
+		return "OBS_NUMBER_SLIDER";
+	default:
+		return "OBS_NUMBER_UNKNOWN";
+	}
+}
+
+static const char *GetTextTypeString(enum obs_text_type type)
+{
+	switch (type) {
+	case OBS_TEXT_DEFAULT:
+		return "OBS_TEXT_DEFAULT";
+	case OBS_TEXT_PASSWORD:
+		return "OBS_TEXT_PASSWORD";
+	case OBS_TEXT_MULTILINE:
+		return "OBS_TEXT_MULTILINE";
+	case OBS_TEXT_INFO:
+		return "OBS_TEXT_INFO";
+	default:
+		return "OBS_TEXT_UNKNOWN";
+	}
+}
+
+static const char *GetTextInfoTypeString(enum obs_text_info_type type)
+{
+	switch (type) {
+	case OBS_TEXT_INFO_NORMAL:
+		return "OBS_TEXT_INFO_NORMAL";
+	case OBS_TEXT_INFO_WARNING:
+		return "OBS_TEXT_INFO_WARNING";
+	case OBS_TEXT_INFO_ERROR:
+		return "OBS_TEXT_INFO_ERROR";
+	default:
+		return "OBS_TEXT_INFO_UNKNOWN";
+	}
+}
+
+static const char *GetPathTypeString(enum obs_path_type type)
+{
+	switch (type) {
+	case OBS_PATH_FILE:
+		return "OBS_PATH_FILE";
+	case OBS_PATH_FILE_SAVE:
+		return "OBS_PATH_FILE_SAVE";
+	case OBS_PATH_DIRECTORY:
+		return "OBS_PATH_DIRECTORY";
+	default:
+		return "OBS_PATH_UNKNOWN";
+	}
+}
+
+static const char *GetComboTypeString(enum obs_combo_type type)
+{
+	switch (type) {
+	case OBS_COMBO_TYPE_EDITABLE:
+		return "OBS_COMBO_TYPE_EDITABLE";
+	case OBS_COMBO_TYPE_LIST:
+		return "OBS_COMBO_TYPE_LIST";
+	case OBS_COMBO_TYPE_RADIO:
+		return "OBS_COMBO_TYPE_RADIO";
+	default:
+		return "OBS_COMBO_TYPE_INVALID";
+	}
+}
+
+static const char *GetComboFormatString(enum obs_combo_format format)
+{
+	switch (format) {
+	case OBS_COMBO_FORMAT_INT:
+		return "OBS_COMBO_FORMAT_INT";
+	case OBS_COMBO_FORMAT_FLOAT:
+		return "OBS_COMBO_FORMAT_FLOAT";
+	case OBS_COMBO_FORMAT_STRING:
+		return "OBS_COMBO_FORMAT_STRING";
+	case OBS_COMBO_FORMAT_BOOL:
+		return "OBS_COMBO_FORMAT_BOOL";
+	default:
+		return "OBS_COMBO_FORMAT_INVALID";
+	}
+}
+
+static const char *GetEditableListTypeString(enum obs_editable_list_type type)
+{
+	switch (type) {
+	case OBS_EDITABLE_LIST_TYPE_STRINGS:
+		return "OBS_EDITABLE_LIST_TYPE_STRINGS";
+	case OBS_EDITABLE_LIST_TYPE_FILES:
+		return "OBS_EDITABLE_LIST_TYPE_FILES";
+	case OBS_EDITABLE_LIST_TYPE_FILES_AND_URLS:
+		return "OBS_EDITABLE_LIST_TYPE_FILES_AND_URLS";
+	default:
+		return "OBS_EDITABLE_LIST_TYPE_UNKNOWN";
+	}
+}
+
+static const char *GetGroupTypeString(enum obs_group_type type)
+{
+	switch (type) {
+	case OBS_GROUP_NORMAL:
+		return "OBS_GROUP_NORMAL";
+	case OBS_GROUP_CHECKABLE:
+		return "OBS_GROUP_CHECKABLE";
+	default:
+		return "OBS_COMBO_INVALID";
+	}
+}
+
+static const char *GetButtonTypeString(enum obs_button_type type)
+{
+	switch (type) {
+	case OBS_BUTTON_DEFAULT:
+		return "OBS_BUTTON_DEFAULT";
+	case OBS_BUTTON_URL:
+		return "OBS_BUTTON_URL";
+	default:
+		return "OBS_BUTTON_UNKNOWN";
+	}
+}
+
+static json GetEncoderCapsJson(uint32_t caps)
+{
+	json ret;
+	ret["raw"] = caps;
+	ret["deprecated"] = !!(caps & OBS_ENCODER_CAP_DEPRECATED);
+	ret["passTexture"] = !!(caps & OBS_ENCODER_CAP_PASS_TEXTURE);
+	ret["dynamicBitrate"] = !!(caps & OBS_ENCODER_CAP_DYN_BITRATE);
+	ret["internal"] = !!(caps & OBS_ENCODER_CAP_INTERNAL);
+	ret["roi"] = !!(caps & OBS_ENCODER_CAP_ROI);
+	ret["scaling"] = !!(caps & OBS_ENCODER_CAP_SCALING);
+	return ret;
+}
+
+static json GetFramesPerSecondJson(const struct media_frames_per_second &fps)
+{
+	json ret;
+	ret["numerator"] = fps.numerator;
+	ret["denominator"] = fps.denominator;
+	return ret;
+}
+
+static json GetFrameRateItems(obs_property_t *property)
+{
+	json ret;
+	json options = json::array();
+	size_t optionCount = obs_property_frame_rate_options_count(property);
+	for (size_t i = 0; i < optionCount; i++) {
+		json item;
+		item["optionName"] = StringOrNull(obs_property_frame_rate_option_name(property, i));
+		item["optionDescription"] = StringOrNull(obs_property_frame_rate_option_description(property, i));
+		options.push_back(item);
+	}
+	ret["options"] = options;
+
+	json ranges = json::array();
+	size_t rangeCount = obs_property_frame_rate_fps_ranges_count(property);
+	for (size_t i = 0; i < rangeCount; i++) {
+		json item;
+		item["minimum"] = GetFramesPerSecondJson(obs_property_frame_rate_fps_range_min(property, i));
+		item["maximum"] = GetFramesPerSecondJson(obs_property_frame_rate_fps_range_max(property, i));
+		ranges.push_back(item);
+	}
+	ret["ranges"] = ranges;
+
+	return ret;
+}
+
+static json GetPropertiesJson(obs_properties_t *properties)
+{
+	json ret = json::array();
+
+	if (!properties)
+		return ret;
+
+	obs_property_t *property = obs_properties_first(properties);
+	while (property) {
+		json item;
+		enum obs_property_type propertyType = obs_property_get_type(property);
+
+		item["propertyName"] = StringOrNull(obs_property_name(property));
+		item["propertyDescription"] = StringOrNull(obs_property_description(property));
+		item["propertyLongDescription"] = StringOrNull(obs_property_long_description(property));
+		item["propertyType"] = GetPropertyTypeString(propertyType);
+		item["propertyEnabled"] = obs_property_enabled(property);
+		item["propertyVisible"] = obs_property_visible(property);
+
+		switch (propertyType) {
+		case OBS_PROPERTY_INT:
+			item["minimum"] = obs_property_int_min(property);
+			item["maximum"] = obs_property_int_max(property);
+			item["step"] = obs_property_int_step(property);
+			item["numberType"] = GetNumberTypeString(obs_property_int_type(property));
+			item["suffix"] = StringOrNull(obs_property_int_suffix(property));
+			break;
+		case OBS_PROPERTY_FLOAT:
+			item["minimum"] = obs_property_float_min(property);
+			item["maximum"] = obs_property_float_max(property);
+			item["step"] = obs_property_float_step(property);
+			item["numberType"] = GetNumberTypeString(obs_property_float_type(property));
+			item["suffix"] = StringOrNull(obs_property_float_suffix(property));
+			break;
+		case OBS_PROPERTY_TEXT:
+			item["textType"] = GetTextTypeString(obs_property_text_type(property));
+			item["textMonospace"] = obs_property_text_monospace(property);
+			item["textInfoType"] = GetTextInfoTypeString(obs_property_text_info_type(property));
+			item["textInfoWordWrap"] = obs_property_text_info_word_wrap(property);
+			break;
+		case OBS_PROPERTY_PATH:
+			item["pathType"] = GetPathTypeString(obs_property_path_type(property));
+			item["pathFilter"] = StringOrNull(obs_property_path_filter(property));
+			item["pathDefaultPath"] = StringOrNull(obs_property_path_default_path(property));
+			break;
+		case OBS_PROPERTY_LIST:
+			item["listType"] = GetComboTypeString(obs_property_list_type(property));
+			item["listFormat"] = GetComboFormatString(obs_property_list_format(property));
+			item["propertyItems"] = Utils::Obs::ArrayHelper::GetListPropertyItems(property);
+			break;
+		case OBS_PROPERTY_EDITABLE_LIST:
+			item["editableListType"] = GetEditableListTypeString(obs_property_editable_list_type(property));
+			item["editableListFilter"] = StringOrNull(obs_property_editable_list_filter(property));
+			item["editableListDefaultPath"] = StringOrNull(obs_property_editable_list_default_path(property));
+			break;
+		case OBS_PROPERTY_FRAME_RATE:
+			item["frameRate"] = GetFrameRateItems(property);
+			break;
+		case OBS_PROPERTY_GROUP:
+			item["groupType"] = GetGroupTypeString(obs_property_group_type(property));
+			item["properties"] = GetPropertiesJson(obs_property_group_content(property));
+			break;
+		case OBS_PROPERTY_BUTTON:
+			item["buttonType"] = GetButtonTypeString(obs_property_button_type(property));
+			item["buttonUrl"] = StringOrNull(obs_property_button_url(property));
+			break;
+		default:;
+		}
+
+		ret.push_back(item);
+		obs_property_next(&property);
+	}
+
+	return ret;
+}
+
+static bool EncoderKindExists(const std::string &encoderKind)
+{
+	size_t idx = 0;
+	const char *kind;
+	while (obs_enum_encoder_types(idx++, &kind)) {
+		if (encoderKind == kind)
+			return true;
+	}
+
+	return false;
+}
+
+static std::string GetProfileOutputEncoderSettingsFileName(const std::string &outputType)
+{
+	if (outputType == "stream")
+		return "streamEncoder.json";
+	if (outputType == "record")
+		return "recordEncoder.json";
+
+	return "";
+}
+
+static bool AnyOutputActive()
+{
+	return obs_frontend_streaming_active() || obs_frontend_recording_active() || obs_frontend_replay_buffer_active();
+}
 
 /**
  * Gets the value of a "slot" from the selected persistent data realm.
@@ -415,6 +756,228 @@ RequestResult RequestHandler::SetProfileParameter(const Request &request)
 	}
 
 	config_save(profile);
+
+	return RequestResult::Success();
+}
+
+/**
+ * Gets an array of all encoder kinds in OBS.
+ *
+ * Encoder Types:
+ *
+ * - `OBS_ENCODER_AUDIO`
+ * - `OBS_ENCODER_VIDEO`
+ *
+ * @requestField ?encoderType       | String  | Restrict the array to encoders of the specified type | All encoder types included
+ * @requestField ?includeDeprecated | Boolean | Whether to include deprecated encoders                | false
+ *
+ * @responseField encoderKinds | Array<Object> | Array of encoders
+ *
+ * @requestType GetEncoderKindList
+ * @complexity 3
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::GetEncoderKindList(const Request &request)
+{
+	bool filterType = false;
+	enum obs_encoder_type requestedType = OBS_ENCODER_AUDIO;
+	bool includeDeprecated = false;
+
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+
+	if (request.Contains("encoderType")) {
+		if (!request.ValidateOptionalString("encoderType", statusCode, comment))
+			return RequestResult::Error(statusCode, comment);
+
+		std::string encoderType = request.RequestData["encoderType"];
+		if (!GetEncoderTypeFromString(encoderType, requestedType))
+			return RequestResult::Error(RequestStatus::InvalidRequestField,
+						    "The field `encoderType` has an invalid value.");
+
+		filterType = true;
+	}
+
+	if (request.Contains("includeDeprecated")) {
+		if (!request.ValidateOptionalBoolean("includeDeprecated", statusCode, comment))
+			return RequestResult::Error(statusCode, comment);
+
+		includeDeprecated = request.RequestData["includeDeprecated"];
+	}
+
+	json encoderKinds = json::array();
+
+	size_t idx = 0;
+	const char *encoderKind;
+	while (obs_enum_encoder_types(idx++, &encoderKind)) {
+		enum obs_encoder_type encoderType = obs_get_encoder_type(encoderKind);
+		uint32_t encoderCaps = obs_get_encoder_caps(encoderKind);
+
+		if (filterType && encoderType != requestedType)
+			continue;
+		if (!includeDeprecated && (encoderCaps & OBS_ENCODER_CAP_DEPRECATED))
+			continue;
+
+		json encoder;
+		encoder["encoderKind"] = encoderKind;
+		encoder["encoderDisplayName"] = StringOrNull(obs_encoder_get_display_name(encoderKind));
+		encoder["encoderType"] = GetEncoderTypeString(encoderType);
+		encoder["encoderCodec"] = StringOrNull(obs_get_encoder_codec(encoderKind));
+		encoder["encoderCaps"] = GetEncoderCapsJson(encoderCaps);
+		encoderKinds.push_back(encoder);
+	}
+
+	json responseData;
+	responseData["encoderKinds"] = encoderKinds;
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Gets the defaults and property metadata for an encoder kind.
+ *
+ * @requestField encoderKind | String | Encoder kind to inspect
+ *
+ * @responseField encoderKind            | String        | Encoder kind
+ * @responseField encoderDisplayName     | String        | Display name of the encoder
+ * @responseField encoderType            | String        | Encoder type
+ * @responseField encoderCodec           | String        | Encoder codec
+ * @responseField encoderCaps            | Object        | Encoder capability flags
+ * @responseField encoderDefaultSettings | Object        | Default settings for the encoder
+ * @responseField encoderProperties      | Array<Object> | Encoder property metadata
+ *
+ * @requestType GetEncoderProperties
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::GetEncoderProperties(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!request.ValidateString("encoderKind", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	std::string encoderKind = request.RequestData["encoderKind"];
+	if (!EncoderKindExists(encoderKind))
+		return RequestResult::Error(RequestStatus::ResourceNotFound, "No encoder was found by that kind.");
+
+	json responseData;
+	responseData["encoderKind"] = encoderKind;
+	responseData["encoderDisplayName"] = StringOrNull(obs_encoder_get_display_name(encoderKind.c_str()));
+	responseData["encoderType"] = GetEncoderTypeString(obs_get_encoder_type(encoderKind.c_str()));
+	responseData["encoderCodec"] = StringOrNull(obs_get_encoder_codec(encoderKind.c_str()));
+	responseData["encoderCaps"] = GetEncoderCapsJson(obs_get_encoder_caps(encoderKind.c_str()));
+
+	OBSDataAutoRelease defaults = obs_encoder_defaults(encoderKind.c_str());
+	responseData["encoderDefaultSettings"] = Utils::Json::ObsDataToJson(defaults, true);
+
+	OBSPropertiesAutoDestroy properties = obs_get_encoder_properties(encoderKind.c_str());
+	responseData["encoderProperties"] = GetPropertiesJson(properties);
+
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Gets the current profile settings for a stream or recording encoder.
+ *
+ * Output types:
+ *
+ * - `stream` - Reads `streamEncoder.json`
+ * - `record` - Reads `recordEncoder.json`
+ *
+ * @requestField outputType | String | Output type to inspect
+ *
+ * @responseField outputType       | String | Output type
+ * @responseField encoderSettings  | Object | Saved profile encoder settings
+ * @responseField encoderFileName  | String | Profile file name used for the settings
+ *
+ * @requestType GetProfileOutputEncoderSettings
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::GetProfileOutputEncoderSettings(const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!request.ValidateString("outputType", statusCode, comment))
+		return RequestResult::Error(statusCode, comment);
+
+	std::string outputType = request.RequestData["outputType"];
+	std::string fileName = GetProfileOutputEncoderSettingsFileName(outputType);
+	if (fileName.empty())
+		return RequestResult::Error(RequestStatus::InvalidRequestField,
+					    "The field `outputType` has an invalid value.");
+
+	std::string settingsPath = Utils::Obs::StringHelper::GetCurrentProfilePath() + "/" + fileName;
+	json encoderSettings = json::object();
+
+	if (std::filesystem::exists(std::filesystem::u8path(settingsPath))) {
+		if (!Utils::Json::GetJsonFileContent(settingsPath, encoderSettings))
+			return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+						    "Failed to read the profile encoder settings file.");
+
+		if (!encoderSettings.is_object())
+			return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+						    "The profile encoder settings file does not contain a JSON object.");
+	}
+
+	json responseData;
+	responseData["outputType"] = outputType;
+	responseData["encoderSettings"] = encoderSettings;
+	responseData["encoderFileName"] = fileName;
+	return RequestResult::Success(responseData);
+}
+
+/**
+ * Sets the current profile settings for a stream or recording encoder.
+ *
+ * Output types:
+ *
+ * - `stream` - Writes `streamEncoder.json`
+ * - `record` - Writes `recordEncoder.json`
+ *
+ * Note: This request is blocked while any stream, recording, or replay buffer output is active.
+ *
+ * @requestField outputType       | String | Output type to update
+ * @requestField encoderSettings  | Object | Saved profile encoder settings
+ *
+ * @requestType SetProfileOutputEncoderSettings
+ * @complexity 4
+ * @rpcVersion -1
+ * @initialVersion 5.8.0
+ * @category config
+ * @api requests
+ */
+RequestResult RequestHandler::SetProfileOutputEncoderSettings(const Request &request)
+{
+	if (AnyOutputActive())
+		return RequestResult::Error(RequestStatus::OutputRunning,
+					    "You cannot change profile encoder settings while an output is active.");
+
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	if (!(request.ValidateString("outputType", statusCode, comment) &&
+	      request.ValidateObject("encoderSettings", statusCode, comment, true)))
+		return RequestResult::Error(statusCode, comment);
+
+	std::string outputType = request.RequestData["outputType"];
+	std::string fileName = GetProfileOutputEncoderSettingsFileName(outputType);
+	if (fileName.empty())
+		return RequestResult::Error(RequestStatus::InvalidRequestField,
+					    "The field `outputType` has an invalid value.");
+
+	std::string settingsPath = Utils::Obs::StringHelper::GetCurrentProfilePath() + "/" + fileName;
+	if (!Utils::Json::SetJsonFileContent(settingsPath, request.RequestData["encoderSettings"]))
+		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+					    "Failed to write the profile encoder settings file.");
 
 	return RequestResult::Success();
 }
